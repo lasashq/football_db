@@ -1,71 +1,80 @@
 -- Игроки
-CREATE TABLE Player (
-    id SERIAL PRIMARY KEY,
-    name VARCHAR(255) NOT NULL,
+CREATE TABLE Player
+(
+    id         SERIAL PRIMARY KEY,
+    name       VARCHAR(255)             NOT NULL,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- Чемпионаты (с уникальным именем)
-CREATE TABLE Championship (
-    id SERIAL PRIMARY KEY,
-    name VARCHAR(255) NOT NULL UNIQUE,  -- Добавлено UNIQUE
+-- Чемпионаты
+CREATE TABLE Championship
+(
+    id         SERIAL PRIMARY KEY,
+    name       VARCHAR(255)             NOT NULL UNIQUE,
+    field      VARCHAR(255)             NOT NULL,
+    team_size  INTEGER                  NOT NULL,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- Лиги (каждая принадлежит ровно одному чемпионату, имя уникально в рамках чемпионата)
-CREATE TABLE League (
-    id SERIAL PRIMARY KEY,
-    name VARCHAR(255) NOT NULL,
-    championship_id INTEGER NOT NULL,
-    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (championship_id) REFERENCES Championship(id) ON DELETE CASCADE,
-    UNIQUE (name, championship_id)  -- Комбинация имени и чемпионата уникальна
+-- Лиги
+CREATE TABLE League
+(
+    id              SERIAL PRIMARY KEY,
+    name            VARCHAR(255)             NOT NULL,
+    championship_id INTEGER                  NOT NULL,
+    created_at      TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (championship_id) REFERENCES Championship (id) ON DELETE CASCADE,
+    UNIQUE (name, championship_id)
 );
 
--- Команды (каждая принадлежит ровно одной лиге)
-CREATE TABLE Team (
-    id SERIAL PRIMARY KEY,
-    name VARCHAR(255) NOT NULL,
-    league_id INTEGER NOT NULL,
+--команды
+CREATE TABLE Team
+(
+    id         SERIAL PRIMARY KEY,
+    name       VARCHAR(255)             NOT NULL,
+    league_id  INTEGER                  NOT NULL,
+    points     INTEGER                           DEFAULT 0,
+    scored     INTEGER                           DEFAULT 0,
+    missed     INTEGER                           DEFAULT 0,
+    balance    INTEGER GENERATED ALWAYS AS (scored - missed) STORED,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (league_id) REFERENCES League(id) ON DELETE CASCADE
+    FOREIGN KEY (league_id) REFERENCES League (id) ON DELETE CASCADE
 );
 
--- Матчи (каждый принадлежит лиге, имеет хозяев и гостей)
-CREATE TABLE Match (
-    id SERIAL PRIMARY KEY,
-    league_id INTEGER NOT NULL,
-    home_team_id INTEGER NOT NULL,
-    away_team_id INTEGER NOT NULL,
-    match_date TIMESTAMP WITH TIME ZONE NOT NULL,
-    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (league_id) REFERENCES League(id) ON DELETE CASCADE,
-    FOREIGN KEY (home_team_id) REFERENCES Team(id) ON DELETE CASCADE,
-    FOREIGN KEY (away_team_id) REFERENCES Team(id) ON DELETE CASCADE,
-    CHECK (home_team_id <> away_team_id)
+-- Игры
+CREATE TABLE Match
+(
+    id             SERIAL PRIMARY KEY,
+    league_id      INTEGER                  NOT NULL,
+    home_team_id   INTEGER                  NOT NULL,
+    away_team_id   INTEGER                  NOT NULL,
+    scheduled_date TIMESTAMP WITH TIME ZONE NOT NULL,
+    score          VARCHAR(10)                       DEFAULT '0:0',
+    status         VARCHAR(20)                       DEFAULT 'scheduled',
+    created_at     TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (league_id) REFERENCES League (id) ON DELETE CASCADE,
+    FOREIGN KEY (home_team_id) REFERENCES Team (id) ON DELETE CASCADE,
+    FOREIGN KEY (away_team_id) REFERENCES Team (id) ON DELETE CASCADE,
+    CHECK (home_team_id <> away_team_id),
+    CHECK (score ~ '^\d+:\d+$')
 );
 
--- Связь игроков с командами в рамках чемпионатов
-CREATE TABLE PlayerTeam (
-    id SERIAL PRIMARY KEY,
-    player_id INTEGER NOT NULL,
-    team_id INTEGER NOT NULL,
-    championship_id INTEGER NOT NULL,
-    created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (player_id) REFERENCES Player(id) ON DELETE CASCADE,
-    FOREIGN KEY (team_id) REFERENCES Team(id) ON DELETE CASCADE,
-    FOREIGN KEY (championship_id) REFERENCES Championship(id) ON DELETE CASCADE,
+--
+CREATE TABLE PlayerTeam
+(
+    id              SERIAL PRIMARY KEY,
+    player_id       INTEGER                  NOT NULL,
+    team_id         INTEGER                  NOT NULL,
+    championship_id INTEGER                  NOT NULL,
+    games           INTEGER                           DEFAULT 0,
+    goals           INTEGER                           DEFAULT 0,
+    assists         INTEGER                           DEFAULT 0,
+    created_at      TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (player_id) REFERENCES Player (id) ON DELETE CASCADE,
+    FOREIGN KEY (team_id) REFERENCES Team (id) ON DELETE CASCADE,
+    FOREIGN KEY (championship_id) REFERENCES Championship (id) ON DELETE CASCADE,
     UNIQUE (player_id, team_id, championship_id)
 );
-
--- Создаем индексы
-CREATE INDEX idx_league_championship ON League(championship_id);
-CREATE INDEX idx_team_league ON Team(league_id);
-CREATE INDEX idx_match_league ON Match(league_id);
-CREATE INDEX idx_match_teams ON Match(home_team_id, away_team_id);
-CREATE INDEX idx_playerteam_player ON PlayerTeam(player_id);
-CREATE INDEX idx_playerteam_team ON PlayerTeam(team_id);
-CREATE INDEX idx_playerteam_championship ON PlayerTeam(championship_id);
 
 -- Триггер для проверки, что команда принадлежит указанному чемпионату
 /*CREATE OR REPLACE FUNCTION check_team_championship()
