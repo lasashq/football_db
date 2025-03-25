@@ -1,0 +1,9 @@
+CREATE TABLE IF NOT EXISTS database_version (
+    id SERIAL PRIMARY KEY,
+    version VARCHAR(20) NOT NULL,
+    script_name VARCHAR(255) NOT NULL,
+    applied_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    checksum VARCHAR(32) NOT NULL,
+    description TEXT
+);
+
