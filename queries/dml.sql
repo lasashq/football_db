@@ -36,13 +36,13 @@ GROUP BY p.id
 ORDER BY teams_count DESC
 LIMIT 52;
 
--- Найти игроков, участвующих в чемпионатах с определенными ID
+-- Найти игроков, участвующих в конкретном чемпионате (по имени)
 SELECT p.name, c.name AS championship
 FROM Player p
 JOIN PlayerTeam pt ON p.id = pt.player_id
 JOIN Championship c ON pt.championship_id = c.id
 WHERE pt.championship_id = ANY(
-    SELECT id FROM Championship WHERE name LIKE '%Champions%'
+    SELECT id FROM Championship WHERE name LIKE '%Кубок первого курса%'
 );
 
 -- Получить все лиги с информацией о количестве матчей
