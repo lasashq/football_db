@@ -36,7 +36,7 @@
 
 ### Получение всех матчей лиги с именами команд
 
-```postgresql
+```sql
 SELECT m.id, m.match_date,
        ht.name AS home_team, at.name AS away_team
 FROM Match m
@@ -47,7 +47,7 @@ ORDER BY m.match_date DESC;
 ```
 
 ### Найти игроков, которые играют в Кубке первого курса
-```postgresql
+```sql
 SELECT p.name, c.name AS championship
 FROM Player p
 JOIN PlayerTeam pt ON p.id = pt.player_id
